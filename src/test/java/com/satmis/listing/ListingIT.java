@@ -5,6 +5,7 @@ import com.satmis.TestApi;
 import com.satmis.TestImages;
 import com.satmis.TestJwtSecret;
 import com.satmis.TestListings;
+import com.satmis.enums.BodyPart;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -30,6 +31,7 @@ import org.testcontainers.utility.DockerImageName;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -99,8 +101,49 @@ class ListingIT {
                 .andExpect(jsonPath("$.images[0].id").value(coverImageId))
                 .andExpect(jsonPath("$.images[0].url").value(publicUrlOf(coverImageId)))
                 .andExpect(jsonPath("$.images[0].cover").value(true))
-                .andExpect(jsonPath("$.images[1].cover").value(false));
+                .andExpect(jsonPath("$.images[1].cover").value(false))
+                .andExpect(jsonPath("$.vehicle.bodyParts").value(nullValue()));
         assertThat(TestImages.statusOf(jdbcTemplate, coverImageId)).isEqualTo("ATTACHED");
+    }
+
+    @Test
+    void create_withBodyParts_returnsEveryPanelInDeclarationOrder() throws Exception {
+        Map<String, Object> body = listingBody(series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy"));
+        vehicleOf(body).put("bodyParts", bodyParts(Map.of(
+                "HOOD", "LOCALLY_PAINTED", "LEFT_FRONT_DOOR", "PAINTED", "TRUNK_LID", "REPLACED")));
+        long listingId = createListing(api.verifiedToken(), body);
+
+        String detail = mockMvc.perform(get(LISTINGS + "/{id}", listingId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vehicle.bodyParts.HOOD").value("LOCALLY_PAINTED"))
+                .andExpect(jsonPath("$.vehicle.bodyParts.LEFT_FRONT_DOOR").value("PAINTED"))
+                .andExpect(jsonPath("$.vehicle.bodyParts.TRUNK_LID").value("REPLACED"))
+                .andExpect(jsonPath("$.vehicle.bodyParts.ROOF").value("ORIGINAL"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(JsonPath.<Map<String, Object>>read(detail, "$.vehicle.bodyParts").keySet())
+                .containsExactly(Arrays.stream(BodyPart.values()).map(Enum::name).toArray(String[]::new));
+    }
+
+    @Test
+    void create_incompleteOrUnknownBodyParts_returns400() throws Exception {
+        String token = api.verifiedToken();
+        Map<String, Object> body = listingBody(series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy"));
+        Map<String, Object> parts = bodyParts(Map.of());
+        vehicleOf(body).put("bodyParts", parts);
+
+        parts.remove("ROOF");
+        api.perform(post(LISTINGS), token, body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['vehicle.bodyParts']").isNotEmpty());
+
+        parts.put("ROOF", null);
+        api.perform(post(LISTINGS), token, body)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors['vehicle.bodyParts']").isNotEmpty());
+
+        parts.put("ROOF", "ORIGINAL");
+        parts.put("WHEEL", "ORIGINAL");
+        api.perform(post(LISTINGS), token, body).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -347,6 +390,31 @@ class ListingIT {
     }
 
     @Test
+    void update_bodyParts_replacedOrClearedWithoutNewApproval() throws Exception {
+        String owner = api.verifiedToken();
+        Map<String, Object> body = listingBody(series("Toyota", "Corolla", "1.6"), district("İzmir", "Karşıyaka"));
+        vehicleOf(body).put("bodyParts", bodyParts(Map.of("HOOD", "PAINTED")));
+        long listingId = createListing(owner, body);
+
+        body.put("version", currentVersion(listingId));
+        vehicleOf(body).put("bodyParts", bodyParts(Map.of("ROOF", "REPLACED")));
+        api.perform(put(LISTINGS + "/{id}", listingId), owner, body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.vehicle.bodyParts.HOOD").value("ORIGINAL"))
+                .andExpect(jsonPath("$.vehicle.bodyParts.ROOF").value("REPLACED"));
+
+        body.put("version", currentVersion(listingId));
+        vehicleOf(body).remove("bodyParts");
+        api.perform(put(LISTINGS + "/{id}", listingId), owner, body)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.vehicle.bodyParts").value(nullValue()));
+        assertThat(jdbcTemplate.queryForObject(
+                "select count(*) from vehicle_body_parts where listing_id = ?", Integer.class, listingId)).isZero();
+    }
+
+    @Test
     void changeStatus_ownerTransitions_followRules() throws Exception {
         String owner = api.verifiedToken();
         long seriesId = series("Hyundai", "i20", "1.4 MPI");
@@ -370,7 +438,9 @@ class ListingIT {
     @Test
     void delete_ownListing_removesDetailImagesAndFavorites() throws Exception {
         String owner = api.verifiedToken();
-        long listingId = createListing(owner, series("Hyundai", "i20", "1.4 MPI"), district("Bursa", "Nilüfer"));
+        Map<String, Object> body = listingBody(series("Hyundai", "i20", "1.4 MPI"), district("Bursa", "Nilüfer"));
+        vehicleOf(body).put("bodyParts", bodyParts(Map.of()));
+        long listingId = createListing(owner, body);
         List<Long> imageIds = imageIdsOfListing(listingId);
         long favoritingUserId = userId(api.verifiedToken());
         jdbcTemplate.update("insert into favorites (user_id, listing_id, created_at) values (?, ?, now())",
@@ -379,7 +449,7 @@ class ListingIT {
         api.perform(delete(LISTINGS + "/{id}", listingId), owner, null).andExpect(status().isNoContent());
 
         mockMvc.perform(get(LISTINGS + "/{id}", listingId)).andExpect(status().isNotFound());
-        for (String table : List.of("vehicle_details", "listing_images", "favorites")) {
+        for (String table : List.of("vehicle_details", "vehicle_body_parts", "listing_images", "favorites")) {
             assertThat(jdbcTemplate.queryForObject(
                     "select count(*) from " + table + " where listing_id = ?", Integer.class, listingId))
                     .as(table).isZero();
@@ -621,6 +691,15 @@ class ListingIT {
     private static Map<String, Object> withPrice(Map<String, Object> body, int price) {
         body.put("price", price);
         return body;
+    }
+
+    // Every panel ORIGINAL except the given ones; mutable so tests can break it
+    private static Map<String, Object> bodyParts(Map<String, String> changedParts) {
+        Map<String, Object> parts = new HashMap<>();
+        for (BodyPart part : BodyPart.values()) {
+            parts.put(part.name(), changedParts.getOrDefault(part.name(), "ORIGINAL"));
+        }
+        return parts;
     }
 
     @SuppressWarnings("unchecked")

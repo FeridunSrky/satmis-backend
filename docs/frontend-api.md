@@ -325,6 +325,7 @@ interface ListingDetail {
     fromWho: FromWho;
     hasDamageRecord: boolean;
     exchangeable: boolean;
+    bodyParts: Record<BodyPart, BodyPartCondition> | null; // null: satıcı belirtmedi; doluysa 13 parçanın hepsi var
   };
   images: { id: number; url: string; displayOrder: number; cover: boolean }[]; // displayOrder'a göre sıralı
 }
@@ -368,10 +369,13 @@ interface ListingRequest {
     fromWho: FromWho;
     hasDamageRecord: boolean;
     exchangeable: boolean;
+    bodyParts?: Record<BodyPart, BodyPartCondition> | null; // opsiyonel; gönderilirse 13 parçanın hepsi
   };
   imageIds: number[];             // 1–20 adet, tekrarsız; "İlan görselleri" akışından gelen id'ler
 }
 ```
+
+- **Boya / değişen (`vehicle.bodyParts`):** ekspertiz şeması için her kaporta parçasının durumu. Ya hiç gönderilmez (`null`/alan yok = "belirtilmemiş"), ya da 13 parçanın **hepsi** gönderilir. Eksik parça ya da `null` değer → `400` (`errors['vehicle.bodyParts']`); bilinmeyen parça adı → `400` ("İstek gövdesi okunamadı"). PUT tam güncelleme olduğu için alanı göndermemek kayıtlı bilgiyi **siler**. Bu bilginin değişmesi ilanı tekrar onaya göndermez. Cevapta parçalar her zaman aşağıdaki enum sırasıyla gelir. Liste uçları (arama, favoriler, satılmış araç listesi) bu alanı içermez; satılmış araç detayında (`/api/sold-vehicles/{id}`) `vehicle.bodyParts` aynı biçimde vardır.
 
 - **Görseller:** Önce her dosya yüklenir (bkz. "İlan görselleri (dosya yükleme)"), sonra id'leri `imageIds` ile gönderilir. Listedeki sıra gösterim sırasıdır, **ilk görsel kapak** olur. Her id ya kullanıcının yüklemesi tamamlanmış ve henüz ilana eklenmemiş bir görseli ya da (PUT'ta) **bu ilanın** mevcut bir görseli olmalı.
 - **PUT görsel listesini tamamen değiştirir:** mevcut görselleri korumak için detaydaki `images[].id` değerlerini de listeye koyun. Listede olmayan mevcut görseller ilandan **kalıcı olarak** çıkar ve bir daha kullanılamaz. Sıralamayı ve kapağı değiştirmek için sadece listedeki sırayı değiştirin.
@@ -808,6 +812,8 @@ Gizlemeyi geri alan uç yoktur. Admin bu işlemi satılmış araç detayından (
 | `Traction` | `FWD` Önden çekiş · `RWD` Arkadan itiş · `AWD` 4x4 |
 | `VehicleCondition` | `NEW` Sıfır · `USED` İkinci el |
 | `FromWho` | `OWNER` Sahibinden · `GALLERY` Galeriden · `AUTHORIZED_DEALER` Yetkili bayiden |
+| `BodyPart` | `FRONT_BUMPER` Ön tampon · `HOOD` Motor kaputu · `ROOF` Tavan · `TRUNK_LID` Bagaj kapağı · `REAR_BUMPER` Arka tampon · `LEFT_FRONT_FENDER` Sol ön çamurluk · `LEFT_FRONT_DOOR` Sol ön kapı · `LEFT_REAR_DOOR` Sol arka kapı · `LEFT_REAR_FENDER` Sol arka çamurluk · `RIGHT_FRONT_FENDER` Sağ ön çamurluk · `RIGHT_FRONT_DOOR` Sağ ön kapı · `RIGHT_REAR_DOOR` Sağ arka kapı · `RIGHT_REAR_FENDER` Sağ arka çamurluk |
+| `BodyPartCondition` | `ORIGINAL` Orijinal · `LOCALLY_PAINTED` Lokal boyalı · `PAINTED` Boyalı · `REPLACED` Değişmiş |
 | `ReportReason` | `FAKE_OR_MISLEADING` Sahte veya yanıltıcı ilan · `FRAUD_SUSPECTED` Dolandırıcılık şüphesi · `WRONG_INFO` Yanlış bilgi (fiyat, km vb.) · `INAPPROPRIATE_CONTENT` Uygunsuz içerik · `ALREADY_SOLD` Araç satılmış · `OTHER` Diğer |
 | `ReportStatus` | `OPEN` İnceleniyor · `DISMISSED` Reddedildi (işlem yapılmadı) · `ACTION_TAKEN` İlan kaldırıldı |
 | `CommentStatus` | `PENDING_APPROVAL` Onay bekliyor · `APPROVED` Yayında · `REJECTED` Reddedildi |
