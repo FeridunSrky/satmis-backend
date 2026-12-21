@@ -1,5 +1,7 @@
 package com.satmis.listing.dto;
 
+import com.satmis.enums.BodyPart;
+import com.satmis.enums.BodyPartCondition;
 import com.satmis.enums.BodyType;
 import com.satmis.enums.CurrencyType;
 import com.satmis.enums.FromWho;
@@ -13,6 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 public record ListingDetailResponse(
         Long id,
@@ -69,7 +72,9 @@ public record ListingDetailResponse(
             VehicleCondition vehicleCondition,
             FromWho fromWho,
             boolean hasDamageRecord,
-            boolean exchangeable
+            boolean exchangeable,
+            @Schema(nullable = true, description = "Satıcı belirtmediyse null; belirttiyse 13 parçanın hepsi")
+            Map<BodyPart, BodyPartCondition> bodyParts
     ) {
     }
 

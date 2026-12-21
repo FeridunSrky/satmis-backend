@@ -1,6 +1,9 @@
 package com.satmis.listing.dto;
 
+import com.satmis.common.validation.CompleteBodyParts;
 import com.satmis.common.validation.ModelYear;
+import com.satmis.enums.BodyPart;
+import com.satmis.enums.BodyPartCondition;
 import com.satmis.enums.BodyType;
 import com.satmis.enums.FromWho;
 import com.satmis.enums.FuelType;
@@ -12,6 +15,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+
+import java.util.Map;
 
 public record VehicleDetailRequest(
         @NotNull(message = "Seri zorunludur")
@@ -57,6 +62,10 @@ public record VehicleDetailRequest(
         Boolean hasDamageRecord,
 
         @NotNull(message = "Takas bilgisi zorunludur")
-        Boolean exchangeable
+        Boolean exchangeable,
+
+        // Optional; null means not specified
+        @CompleteBodyParts
+        Map<BodyPart, BodyPartCondition> bodyParts
 ) {
 }

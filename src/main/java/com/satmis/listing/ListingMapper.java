@@ -1,6 +1,8 @@
 package com.satmis.listing;
 
 import com.satmis.catalog.District;
+import com.satmis.enums.BodyPart;
+import com.satmis.enums.BodyPartCondition;
 import com.satmis.listing.dto.ListingDetailResponse;
 import com.satmis.listing.dto.ListingRequest;
 import com.satmis.listing.dto.ListingSummaryResponse;
@@ -15,6 +17,9 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.ReportingPolicy;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface ListingMapper {
@@ -53,6 +58,11 @@ public interface ListingMapper {
     @Mapping(target = "seriesId", source = "series.id")
     @Mapping(target = "seriesName", source = "series.name")
     ListingDetailResponse.Vehicle toVehicle(VehicleDetail vehicleDetail);
+
+    // EnumMap keeps the panels in declaration order in the JSON
+    default Map<BodyPart, BodyPartCondition> toBodyParts(Map<BodyPart, BodyPartCondition> bodyParts) {
+        return bodyParts.isEmpty() ? null : new EnumMap<>(bodyParts);
+    }
 
     // Only the storage key is persisted; the public address comes from configuration
     @Mapping(target = "url", expression = "java(objectStorage.publicUrl(image.getObjectKey()))")
@@ -102,5 +112,6 @@ public interface ListingMapper {
     @Mapping(target = "listingId", ignore = true)
     @Mapping(target = "listing", ignore = true)
     @Mapping(target = "series", ignore = true)
+    @Mapping(target = "bodyParts", ignore = true)
     void updateVehicleDetail(VehicleDetailRequest request, @MappingTarget VehicleDetail vehicleDetail);
 }

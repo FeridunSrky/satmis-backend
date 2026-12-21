@@ -136,6 +136,7 @@ public class ListingService {
 
         VehicleDetail vehicleDetail = listing.getVehicleDetail();
         listingMapper.updateVehicleDetail(request.vehicle(), vehicleDetail);
+        vehicleDetail.replaceBodyParts(request.vehicle().bodyParts());
         VehicleSeries series = findSeries(request.vehicle().seriesId());
         vehicleDetail.setSeries(series);
         listing.setSearchText(searchTextOf(listing, series));
