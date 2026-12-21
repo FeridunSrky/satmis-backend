@@ -7,6 +7,7 @@ import com.satmis.listing.dto.ListingPageRequest;
 import com.satmis.listing.dto.ListingSummaryResponse;
 import com.satmis.security.CustomUserDetails;
 import com.satmis.user.dto.ChangePasswordRequest;
+import com.satmis.user.dto.ConfirmPhoneRequest;
 import com.satmis.user.dto.UpdateProfileRequest;
 import com.satmis.user.dto.UserResponse;
 import jakarta.validation.Valid;
@@ -31,6 +32,7 @@ public class UserController {
     private final UserService userService;
     private final ListingQueryService listingQueryService;
     private final EmailVerificationService emailVerificationService;
+    private final PhoneVerificationService phoneVerificationService;
 
     @GetMapping("/me")
     public UserResponse getCurrentUser(@AuthenticationPrincipal CustomUserDetails principal) {
@@ -55,6 +57,20 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void resendEmailVerification(@AuthenticationPrincipal CustomUserDetails principal) {
         emailVerificationService.resend(principal.getId());
+    }
+
+    // Sends a six-digit code by SMS to the profile's number; an earlier code stops working
+    @PostMapping("/me/phone-verification")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void sendPhoneVerificationCode(@AuthenticationPrincipal CustomUserDetails principal) {
+        phoneVerificationService.sendCode(principal.getId());
+    }
+
+    @PostMapping("/me/phone-verification/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmPhone(@AuthenticationPrincipal CustomUserDetails principal,
+                             @Valid @RequestBody ConfirmPhoneRequest request) {
+        phoneVerificationService.confirm(principal.getId(), request.code());
     }
 
     @PutMapping("/me/password")

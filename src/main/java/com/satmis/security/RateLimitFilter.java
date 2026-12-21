@@ -19,8 +19,8 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-// Limits the auth, mail-sending, upload-URL, listing-report and comment endpoints per client IP against password
-// guessing, sign-up and mail spam, filling the storage, mass-reporting and flooding the comment queue.
+// Limits the auth, mail- and SMS-sending, upload-URL, listing-report and comment endpoints per client IP against
+// password guessing, sign-up, mail and SMS spam, filling the storage, mass-reporting and flooding the comment queue.
 // Buckets live in memory, so each app instance counts on its own.
 @Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
@@ -46,6 +46,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 Map.entry("/api/auth/register", properties.register()),
                 Map.entry("/api/auth/refresh", properties.refresh()),
                 Map.entry("/api/users/me/email-verification", properties.resendVerification()),
+                Map.entry("/api/users/me/phone-verification", properties.phoneVerification()),
                 Map.entry("/api/auth/forgot-password", properties.forgotPassword()),
                 Map.entry("/api/auth/reset-password", properties.resetPassword()),
                 Map.entry("/api/listing-images", properties.imageUpload()),

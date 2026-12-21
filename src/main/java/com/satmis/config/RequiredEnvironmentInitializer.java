@@ -17,7 +17,7 @@ public class RequiredEnvironmentInitializer implements ApplicationContextInitial
             "prod", List.of("JWT_SECRET", "DB_URL", "DB_USERNAME", "DB_PASSWORD", "CORS_ALLOWED_ORIGINS",
                     "MAIL_HOST", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM", "FRONTEND_BASE_URL",
                     "STORAGE_ENDPOINT", "STORAGE_BUCKET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY",
-                    "STORAGE_PUBLIC_BASE_URL"));
+                    "STORAGE_PUBLIC_BASE_URL", "NETGSM_USERCODE", "NETGSM_PASSWORD", "NETGSM_HEADER"));
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {

@@ -32,8 +32,13 @@ public class User extends AuditableEntity {
     @Column(nullable = false, length = 50)
     private String lastName;
 
+    // +905XXXXXXXXX (PhoneNumbers.normalize)
     @Column(length = 20)
     private String phone;
+
+    // Set only by PhoneVerificationService; dropped whenever the number changes
+    @Column(nullable = false)
+    private boolean phoneVerified = false;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)

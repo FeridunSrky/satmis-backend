@@ -26,7 +26,7 @@ class RequiredEnvironmentInitializerTest {
                         .containsExactlyInAnyOrder("DB_URL", "DB_PASSWORD", "CORS_ALLOWED_ORIGINS",
                                 "MAIL_HOST", "MAIL_USERNAME", "MAIL_PASSWORD", "MAIL_FROM", "FRONTEND_BASE_URL",
                                 "STORAGE_ENDPOINT", "STORAGE_BUCKET", "STORAGE_ACCESS_KEY", "STORAGE_SECRET_KEY",
-                                "STORAGE_PUBLIC_BASE_URL"));
+                                "STORAGE_PUBLIC_BASE_URL", "NETGSM_USERCODE", "NETGSM_PASSWORD", "NETGSM_HEADER"));
     }
 
     @Test
@@ -46,7 +46,10 @@ class RequiredEnvironmentInitializerTest {
                 .withProperty("STORAGE_BUCKET", "satmis-images")
                 .withProperty("STORAGE_ACCESS_KEY", "access")
                 .withProperty("STORAGE_SECRET_KEY", "secret")
-                .withProperty("STORAGE_PUBLIC_BASE_URL", "https://img.satmis.com");
+                .withProperty("STORAGE_PUBLIC_BASE_URL", "https://img.satmis.com")
+                .withProperty("NETGSM_USERCODE", "8500000000")
+                .withProperty("NETGSM_PASSWORD", "password")
+                .withProperty("NETGSM_HEADER", "SATMIS");
         environment.setActiveProfiles("prod");
 
         assertThatCode(() -> initializer.initialize(contextWith(environment))).doesNotThrowAnyException();

@@ -16,18 +16,23 @@ public interface UserMapper {
 
     AdminUserResponse toAdminResponse(User user, long listingCount);
 
-    // Email is normalized and password hashed in the service; role is never taken from the client
+    // Email and phone are normalized and password hashed in the service; role is never taken from the client
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "role", ignore = true)
     @Mapping(target = "enabled", ignore = true)
     @Mapping(target = "emailVerified", ignore = true)
+    @Mapping(target = "phone", ignore = true)
+    @Mapping(target = "phoneVerified", ignore = true)
     User toEntity(RegisterRequest request);
 
+    // The phone is normalized in the service, which also drops its verification when it changes
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "password", ignore = true)
     @Mapping(target = "role", ignore = true)
     @Mapping(target = "enabled", ignore = true)
     @Mapping(target = "emailVerified", ignore = true)
+    @Mapping(target = "phone", ignore = true)
+    @Mapping(target = "phoneVerified", ignore = true)
     void updateProfile(UpdateProfileRequest request, @MappingTarget User user);
 }

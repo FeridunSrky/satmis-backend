@@ -7,9 +7,9 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-// Opaque single-purpose tokens (refresh, e-mail verification): only the hash is stored,
+// Opaque single-purpose tokens (refresh, e-mail verification) and SMS codes: only the hash is stored,
 // so a database leak does not expose usable tokens.
-final class SecureTokens {
+public final class SecureTokens {
 
     private static final int TOKEN_BYTE_LENGTH = 48;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
@@ -24,7 +24,7 @@ final class SecureTokens {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
     }
 
-    static String hash(String rawToken) {
+    public static String hash(String rawToken) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             return HexFormat.of().formatHex(digest.digest(rawToken.getBytes(StandardCharsets.UTF_8)));

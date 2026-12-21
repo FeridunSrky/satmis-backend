@@ -38,7 +38,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.rate-limit.listing-comment.capacity=2",
         "app.rate-limit.listing-comment.period=1h",
         "app.rate-limit.comment-attachment-upload.capacity=1",
-        "app.rate-limit.comment-attachment-upload.period=1h"
+        "app.rate-limit.comment-attachment-upload.period=1h",
+        "app.rate-limit.phone-verification.capacity=1",
+        "app.rate-limit.phone-verification.period=1h"
 })
 @ActiveProfiles("test")
 @AutoConfigureMockMvc
@@ -157,6 +159,19 @@ class RateLimitIT {
         postJson(clientIp, "/api/comment-attachments", upload)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(jsonPath("$.path").value("/api/comment-attachments"));
+    }
+
+    // Every request sends a paid SMS; entering the code is limited by its own attempt counter instead
+    @Test
+    void phoneVerificationCode_overLimit_returns429ButConfirmStaysOpen() throws Exception {
+        String clientIp = uniqueIp();
+        postJson(clientIp, "/api/users/me/phone-verification", "{}").andExpect(status().isUnauthorized());
+
+        postJson(clientIp, "/api/users/me/phone-verification", "{}")
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
+        postJson(clientIp, "/api/users/me/phone-verification/confirm", """
+                {"code": "123456"}""").andExpect(status().isUnauthorized());
     }
 
     private ResultActions postJson(String clientIp, String path, String json) throws Exception {

@@ -116,15 +116,21 @@ class AuthFlowIT {
                 "email", uniqueEmail(), "password", PASSWORD, "firstName", "Ali", "lastName", "Veli", "phone", "12ab"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.phone").isNotEmpty());
+        // SMS verification only reaches Turkish mobile numbers
+        postJson("/api/auth/register", Map.of("email", uniqueEmail(), "password", PASSWORD,
+                "firstName", "Ali", "lastName", "Veli", "phone", "+4915112345678"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.phone").isNotEmpty());
     }
 
     @Test
-    void updateProfile_changePhone_returnsUpdatedPhone() throws Exception {
+    void updateProfile_changePhone_returnsNormalizedPhone() throws Exception {
         String accessToken = field(register(uniqueEmail()), "$.accessToken");
 
         updateProfile(accessToken, Map.of("firstName", "Ali", "lastName", "Veli", "phone", "05441112233"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.phone").value("05441112233"));
+                .andExpect(jsonPath("$.phone").value("+905441112233"))
+                .andExpect(jsonPath("$.phoneVerified").value(false));
     }
 
     @Test

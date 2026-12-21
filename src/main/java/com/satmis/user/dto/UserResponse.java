@@ -9,6 +9,7 @@ public record UserResponse(
         String firstName,
         String lastName,
         String phone,
+        boolean phoneVerified,
         Role role
 ) {
 }

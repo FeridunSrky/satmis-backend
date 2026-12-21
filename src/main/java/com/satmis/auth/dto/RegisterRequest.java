@@ -25,7 +25,7 @@ public record RegisterRequest(
         String lastName,
 
         @NotBlank(message = "Telefon numarası zorunludur")
-        @Pattern(regexp = ValidationPatterns.PHONE, message = "Telefon numarası 10-15 haneli olmalıdır")
+        @Pattern(regexp = ValidationPatterns.MOBILE_PHONE, message = "Geçerli bir cep telefonu numarası girin (örn. 05321234567)")
         String phone
 ) {
 }
