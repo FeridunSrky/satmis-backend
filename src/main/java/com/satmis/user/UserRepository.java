@@ -17,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
+    boolean existsByPhoneAndPhoneVerifiedTrue(String phone);
+
     // Spring Data escapes LIKE wildcards, so "%" or "_" in the input match literally
     Page<User> findByEmailContaining(String emailPart, Pageable pageable);
 

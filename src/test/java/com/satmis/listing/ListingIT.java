@@ -59,7 +59,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ListingIT {
 
     private static final String LISTINGS = "/api/listings";
-    private static final String SELLER_PHONE = "+905321234567";
     private static final int MAX_QUERIES_PER_SEARCH_PAGE = 4;
 
     @Container
@@ -220,9 +219,24 @@ class ListingIT {
     }
 
     @Test
+    void create_ownerWithUnverifiedPhone_returns422WithPhoneNotVerifiedCode() throws Exception {
+        String token = api.verifiedToken();
+        long ownerId = userId(token);
+        jdbcTemplate.update("update users set phone_verified = false where id = ?", ownerId);
+        Map<String, Object> body = withImages(listingBody(series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy")), token);
+
+        api.perform(post(LISTINGS), token, body)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PHONE_NOT_VERIFIED"));
+        assertThat(jdbcTemplate.queryForObject("select count(*) from listings where user_id = ?", Integer.class,
+                ownerId)).isZero();
+    }
+
+    @Test
     void getDetail_sellerPhone_onlyVisibleToAuthenticatedViewers() throws Exception {
-        long listingId = createListing(api.verifiedToken(), series("Renault", "Clio", "1.0 TCe"),
-                district("İstanbul", "Kadıköy"));
+        String owner = api.verifiedToken();
+        String sellerPhone = phoneOf(owner);
+        long listingId = createListing(owner, series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy"));
 
         mockMvc.perform(get(LISTINGS + "/{id}", listingId))
                 .andExpect(status().isOk())
@@ -230,18 +244,20 @@ class ListingIT {
                 .andExpect(jsonPath("$.seller.email").doesNotExist());
         api.perform(get(LISTINGS + "/{id}", listingId), api.verifiedToken(), null)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.seller.phone").value(SELLER_PHONE))
+                .andExpect(jsonPath("$.seller.phone").value(sellerPhone))
+                .andExpect(jsonPath("$.seller.phoneVerified").value(true))
                 .andExpect(jsonPath("$.seller.email").doesNotExist());
     }
 
     @Test
     void search_summaries_neverContainSellerPhone() throws Exception {
-        createListing(api.verifiedToken(), series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy"));
+        String owner = api.verifiedToken();
+        createListing(owner, series("Renault", "Clio", "1.0 TCe"), district("İstanbul", "Kadıköy"));
 
         String response = api.perform(get(LISTINGS), api.verifiedToken(), null)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(response).doesNotContain(SELLER_PHONE);
+        assertThat(response).doesNotContain(phoneOf(owner));
     }
 
     @Test
@@ -756,6 +772,11 @@ class ListingIT {
     private long userId(String token) throws Exception {
         String response = api.perform(get("/api/users/me"), token, null).andReturn().getResponse().getContentAsString();
         return JsonPath.<Number>read(response, "$.id").longValue();
+    }
+
+    private String phoneOf(String token) throws Exception {
+        String response = api.perform(get("/api/users/me"), token, null).andReturn().getResponse().getContentAsString();
+        return JsonPath.read(response, "$.phone");
     }
 
     private long series(String brand, String model, String series) {

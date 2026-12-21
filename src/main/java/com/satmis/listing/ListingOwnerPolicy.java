@@ -27,6 +27,11 @@ public class ListingOwnerPolicy {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PHONE_REQUIRED,
                     "İlan vermek için profilinize telefon numarası ekleyin");
         }
+        // The number is published on the listing, so it must belong to the seller
+        if (!owner.isPhoneVerified()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PHONE_NOT_VERIFIED,
+                    "İlan vermek için telefon numaranızı doğrulayın");
+        }
         return owner;
     }
 }

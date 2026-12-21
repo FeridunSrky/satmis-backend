@@ -6,6 +6,7 @@ import com.satmis.auth.dto.RegisterRequest;
 import com.satmis.common.ApiException;
 import com.satmis.common.ErrorCode;
 import com.satmis.common.EmailNormalizer;
+import com.satmis.common.PhoneNumbers;
 import com.satmis.enums.Role;
 import com.satmis.security.CustomUserDetails;
 import com.satmis.security.JwtProperties;
@@ -49,6 +50,7 @@ public class AuthService {
         }
         User user = userMapper.toEntity(request);
         user.setEmail(email);
+        user.setPhone(PhoneNumbers.normalize(request.phone()));
         user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(Role.USER);
         User saved = userRepository.save(user);

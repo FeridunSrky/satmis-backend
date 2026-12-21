@@ -46,7 +46,8 @@ public record ListingDetailResponse(
             String firstName,
             String lastName,
             @Schema(nullable = true, description = "Sadece giriş yapmış kullanıcılara döner, anonim istekte null")
-            String phone
+            String phone,
+            boolean phoneVerified
     ) {
     }
 

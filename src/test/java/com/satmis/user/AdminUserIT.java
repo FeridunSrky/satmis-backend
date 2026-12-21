@@ -188,16 +188,16 @@ class AdminUserIT {
         return accessToken(login(verifiedSellerEmail(email)));
     }
 
-    // Listing creation needs a verified e-mail, so it is set directly in the database
+    // Listing creation needs a verified e-mail and phone, so they are set directly in the database
     private String verifiedSellerEmail(String email) throws Exception {
         register(email);
-        jdbcTemplate.update("update users set email_verified = true where email = ?", email);
+        jdbcTemplate.update("update users set email_verified = true, phone_verified = true where email = ?", email);
         return email;
     }
 
     private MvcResult register(String email) throws Exception {
         Map<String, String> body = Map.of("email", email, "password", PASSWORD,
-                "firstName", "Ayşe", "lastName", "Yılmaz", "phone", "+905321234567");
+                "firstName", "Ayşe", "lastName", "Yılmaz", "phone", TestApi.uniquePhone());
         return api.perform(post("/api/auth/register"), null, body).andExpect(status().isCreated()).andReturn();
     }
 

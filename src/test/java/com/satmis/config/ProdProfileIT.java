@@ -42,6 +42,9 @@ class ProdProfileIT {
         registry.add("STORAGE_ACCESS_KEY", () -> "unused-in-test");
         registry.add("STORAGE_SECRET_KEY", () -> "unused-in-test");
         registry.add("STORAGE_PUBLIC_BASE_URL", () -> "https://img.satmis.example");
+        registry.add("NETGSM_USERCODE", () -> "8500000000");
+        registry.add("NETGSM_PASSWORD", () -> "unused-in-test");
+        registry.add("NETGSM_HEADER", () -> "SATMIS");
     }
 
     @Autowired

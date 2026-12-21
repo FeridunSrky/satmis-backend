@@ -2,6 +2,7 @@ package com.satmis.user;
 
 import com.satmis.auth.RefreshTokenRepository;
 import com.satmis.common.ApiException;
+import com.satmis.common.PhoneNumbers;
 import com.satmis.user.dto.ChangePasswordRequest;
 import com.satmis.user.dto.UpdateProfileRequest;
 import com.satmis.user.dto.UserResponse;
@@ -29,6 +30,12 @@ public class UserService {
     public UserResponse update(Long userId, UpdateProfileRequest request) {
         User user = findUser(userId);
         userMapper.updateProfile(request, user);
+        String phone = PhoneNumbers.normalize(request.phone());
+        if (!phone.equals(user.getPhone())) {
+            user.setPhone(phone);
+            // A code already sent stays tied to the old number, so it cannot verify the new one
+            user.setPhoneVerified(false);
+        }
         return userMapper.toResponse(user);
     }
 

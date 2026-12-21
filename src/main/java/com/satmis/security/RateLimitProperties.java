@@ -18,6 +18,7 @@ public record RateLimitProperties(
         @NotNull @Valid Rule register,
         @NotNull @Valid Rule refresh,
         @NotNull @Valid Rule resendVerification,
+        @NotNull @Valid Rule phoneVerification,
         @NotNull @Valid Rule forgotPassword,
         @NotNull @Valid Rule resetPassword,
         @NotNull @Valid Rule imageUpload,

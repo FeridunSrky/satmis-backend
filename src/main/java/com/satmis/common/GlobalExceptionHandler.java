@@ -1,11 +1,13 @@
 package com.satmis.common;
 
+import com.satmis.sms.SmsException;
 import com.satmis.storage.StorageException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +31,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorResponse> handleApi(ApiException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getStatus())
+                .body(ErrorResponse.of(ex.getStatus(), ex.getCode(), ex.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(RetryLaterException.class)
+    public ResponseEntity<ErrorResponse> handleRetryLater(RetryLaterException ex, HttpServletRequest request) {
+        return ResponseEntity.status(ex.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSeconds()))
                 .body(ErrorResponse.of(ex.getStatus(), ex.getCode(), ex.getMessage(), request.getRequestURI()));
     }
 
@@ -96,6 +105,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleStorage(StorageException ex, HttpServletRequest request) {
         log.error("Object storage call failed on {} {}", request.getMethod(), request.getRequestURI(), ex);
         return build(HttpStatus.SERVICE_UNAVAILABLE, "Görsel deposuna şu an ulaşılamıyor, lütfen tekrar deneyin", request);
+    }
+
+    // The request rolls back, so the failed send does not use up the user's resend limits
+    @ExceptionHandler(SmsException.class)
+    public ResponseEntity<ErrorResponse> handleSms(SmsException ex, HttpServletRequest request) {
+        log.error("Sending SMS failed on {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return build(HttpStatus.SERVICE_UNAVAILABLE, "SMS şu an gönderilemedi, lütfen biraz sonra tekrar deneyin",
+                request);
     }
 
     // Spring MVC exceptions (404, 405, 415...) carry their own status; anything else is a 500

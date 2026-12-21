@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -48,10 +49,15 @@ public class TestApi {
         return "user-" + UUID.randomUUID() + "@satmis.com";
     }
 
+    // A verified number belongs to one account only, so every test user gets its own
+    public static String uniquePhone() {
+        return "+90532" + String.format("%07d", ThreadLocalRandom.current().nextInt(10_000_000));
+    }
+
     // E-mail not verified: may browse, but not list or comment
     public String register(String email) throws Exception {
         Map<String, String> body = Map.of("email", email, "password", PASSWORD,
-                "firstName", "Ayşe", "lastName", "Yılmaz", "phone", "+905321234567");
+                "firstName", "Ayşe", "lastName", "Yılmaz", "phone", uniquePhone());
         String response = perform(post("/api/auth/register"), null, body)
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -62,10 +68,10 @@ public class TestApi {
         return register(uniqueEmail());
     }
 
-    // Allowed to list and comment; the e-mail is verified directly in the database
+    // Allowed to list and comment; the e-mail and phone are verified directly in the database
     public String verifiedToken(String email) throws Exception {
         String token = register(email);
-        jdbcTemplate.update("update users set email_verified = true where email = ?", email);
+        jdbcTemplate.update("update users set email_verified = true, phone_verified = true where email = ?", email);
         return token;
     }
 

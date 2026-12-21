@@ -12,7 +12,7 @@ Bu not, frontend'in henüz kullanmadığı backend uçlarını (katalog, ilan, f
 
 | Konu | Kural |
 |---|---|
-| Hata gövdesi | Her hatada `{ timestamp, status, code?, message, path, errors? }`. `message` Türkçe ve kullanıcıya gösterilebilir. `code` sadece frontend'in özel davranması gereken hatalarda gelir (şu an: `PHONE_REQUIRED`, `EMAIL_NOT_VERIFIED`, `REFRESH_TOKEN_ROTATED`, `IMAGE_LIMIT_REACHED`, `IMAGE_NOT_UPLOADED`, `IMAGE_INVALID`, `IMAGE_NOT_AVAILABLE`, `SALE_PRICE_OUT_OF_RANGE`, `COMMENT_LIMIT_REACHED`, `REPLY_LIMIT_REACHED`, `ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_NOT_UPLOADED`, `ATTACHMENT_INVALID`, `ATTACHMENT_NOT_AVAILABLE`); diğer hatalarda alan hiç yoktur. |
+| Hata gövdesi | Her hatada `{ timestamp, status, code?, message, path, errors? }`. `message` Türkçe ve kullanıcıya gösterilebilir. `code` sadece frontend'in özel davranması gereken hatalarda gelir (şu an: `PHONE_REQUIRED`, `EMAIL_NOT_VERIFIED`, `PHONE_NOT_VERIFIED`, `PHONE_CODE_INVALID`, `PHONE_CODE_EXPIRED`, `REFRESH_TOKEN_ROTATED`, `IMAGE_LIMIT_REACHED`, `IMAGE_NOT_UPLOADED`, `IMAGE_INVALID`, `IMAGE_NOT_AVAILABLE`, `SALE_PRICE_OUT_OF_RANGE`, `COMMENT_LIMIT_REACHED`, `REPLY_LIMIT_REACHED`, `ATTACHMENT_LIMIT_REACHED`, `ATTACHMENT_NOT_UPLOADED`, `ATTACHMENT_INVALID`, `ATTACHMENT_NOT_AVAILABLE`); diğer hatalarda alan hiç yoktur. |
 | Alan hataları | `errors` alan → mesaj haritası. İç içe alanlar noktalı (`vehicle.modelYear`). Görsel listesi hataları tek anahtar altında döner (`imageIds`). Bilinmeyen enum / sayı olmayan değer: `"Geçersiz değer"`. |
 | Tarih | ISO-8601 UTC metin (`2026-10-26T11:35:00.750999Z`). Gösterirken yerel saate çevrilmeli. |
 | Para | Cevapta JSON sayısı (`650000.50`). İstekte sayı veya metin (`"650000.50"`) kabul edilir. Kur çevirisi yok; her ilanın kendi `currency`'si var. |
@@ -28,16 +28,42 @@ Alıcılar satıcıya telefonla ulaşır; bu yüzden telefon zorunludur.
 
 | Uç | Kural |
 |---|---|
-| `POST /api/auth/register` | `phone` **zorunlu**, desen `^\+?[0-9]{10,15}$` (örn. `+905321234567`, `05321234567`). Eksik/geçersiz → 400, `errors.phone`. |
-| `PUT /api/users/me` | `phone` **zorunlu**; değiştirilebilir ama boşaltılamaz. Eksik/boş/geçersiz → 400, `errors.phone`, kayıtlı numara değişmez. |
+| `POST /api/auth/register` | `phone` **zorunlu** ve **Türkiye cep numarası** olmalı: desen `^(\+90|90|0)?5[0-9]{9}$` (örn. `05321234567`, `5321234567`, `+905321234567`). Boşluk, tire, parantez kabul edilmez: göndermeden önce temizleyin. Eksik/geçersiz/yabancı numara → 400, `errors.phone`. Numara her zaman `+905XXXXXXXXX` biçiminde saklanır ve öyle döner. |
+| `PUT /api/users/me` | `phone` **zorunlu**, kayıttaki kuralla aynı; değiştirilebilir ama boşaltılamaz. Eksik/boş/geçersiz → 400, `errors.phone`, kayıtlı numara değişmez. **Numara değişirse `phoneVerified` `false` olur** (aynı numara tekrar gönderilirse değişmez). |
 | `POST /api/listings` | Kullanıcının profilinde telefon yoksa → 422, `code: "PHONE_REQUIRED"`, mesaj "İlan vermek için profilinize telefon numarası ekleyin". Frontend bu durumda kullanıcıyı profil sayfasına yönlendirmeli. Kayıtta telefon zorunlu olduğu için normalde oluşmaz; eski/bozuk kayıtlara karşı korumadır. |
-| `GET /api/listings/{id}` | `seller.phone`: istek geçerli access token ile geliyorsa satıcının numarası, anonim istekte `null` (botların numara toplamasını zorlaştırmak için). `seller` içinde e-posta hiç dönmez. |
+| `GET /api/listings/{id}` | `seller.phone`: istek geçerli access token ile geliyorsa satıcının numarası, anonim istekte `null` (botların numara toplamasını zorlaştırmak için). `seller.phoneVerified`: `boolean`, anonimde de döner ("Telefon doğrulandı" rozeti için). `seller` içinde e-posta hiç dönmez. |
 | Liste uçları | `GET /api/listings`, `/api/users/me/listings`, `/api/users/me/favorites` telefon **döndürmez**. |
 
 422'yi ayırt etmek için durum koduna değil `code` alanına bakın: ilan oluştururken 422 başka sebeplerle de döner (seri/ilçe bulunamadı) ve onlarda `code` yoktur.
 
 ```ts
 if (error.status === 422 && error.code === 'PHONE_REQUIRED') navigate('/profil');
+```
+
+## Telefon doğrulama (SMS)
+
+İlanda yayınlanan numaranın satıcının elinde olduğunu kanıtlar. **Sadece ilan vermek ve ilan görseli yüklemek için gerekir**; e-posta doğrulaması aynen kalır (kayıt, yorum, şifre sıfırlama için). Kontrol sırası: e-posta doğrulanmış mı → telefon var mı → telefon doğrulanmış mı.
+
+| Uç / alan | Kural |
+|---|---|
+| `UserResponse.phoneVerified` | `boolean`. Kayıt, giriş, `GET /api/users/me` ve `PUT /api/users/me` cevaplarında gelir. Yeni kullanıcıda ve mevcut tüm kullanıcılarda başlangıçta `false`. |
+| `POST /api/users/me/phone-verification` | Giriş gerekir, gövde yok. Profildeki numaraya 6 haneli kod SMS'le gider → `204`. Önceki kod geçersiz olur. Kod **3 dakika** geçerli. |
+| ↳ `409` | Numara zaten doğrulanmış; ya da numara **başka bir hesapta** doğrulanmış ("Bu telefon numarası başka bir hesapta doğrulanmış", SMS gitmez). |
+| ↳ `422` + `PHONE_REQUIRED` | Profildeki numara Türkiye cep numarası değil (eski kayıtlar). Kullanıcıyı profil sayfasına yönlendirin. |
+| ↳ `429` + `Retry-After` | İki kod arasında **60 sn** bekleme; ayrıca kullanıcı başına **24 saatte 5 SMS** ve IP başına saatte 5 istek. `Retry-After` (saniye) ile geri sayım gösterin. |
+| ↳ `503` | SMS sağlayıcısına ulaşılamadı. Bekleme süresi başlamaz, hemen tekrar denenebilir. |
+| `POST /api/users/me/phone-verification/confirm` | Gövde `{ "code": "482913" }` (tam 6 rakam, değilse `400`, `errors.code`). Doğru → `204`, `phoneVerified` `true` olur; `GET /api/users/me` ile kullanıcıyı yenileyin. |
+| ↳ `422` + `PHONE_CODE_INVALID` | Kod yanlış; mesajda kalan hak var ("Kod hatalı, 4 deneme hakkınız kaldı"). Aynı kodla tekrar denenebilir. |
+| ↳ `422` + `PHONE_CODE_EXPIRED` | Kod yok, süresi dolmuş, 5 yanlış denemeyle iptal olmuş ya da kod gönderildikten sonra numara değişmiş. "Yeni kod iste" butonunu öne çıkarın. |
+| ↳ `409` | Zaten doğrulanmış ya da numara bu arada başka hesapta doğrulanmış. |
+| `POST /api/listings`, `POST /api/listing-images` | Telefonu doğrulanmamış kullanıcı → `422`, `code: "PHONE_NOT_VERIFIED"`, mesaj "İlan vermek için telefon numaranızı doğrulayın". Doğrulama ekranını açın. |
+
+Mevcut ilanlar etkilenmez: doğrulama sadece yeni ilan ve görsel yükleme için istenir.
+
+Dev ortamında gerçek SMS gitmez: mesaj Mailpit'e (`http://localhost:8025`) `sms@satmis.local` adresine "SMS: +905…" konusuyla düşer.
+
+```ts
+if (error.status === 422 && error.code === 'PHONE_NOT_VERIFIED') openPhoneVerification();
 ```
 
 ## E-posta doğrulama
@@ -108,6 +134,7 @@ Aşağıdaki uçlar IP başına sınırlıdır. Aşılınca `429 Too Many Reques
 | `POST /api/auth/register` | 10 dakikada 5 |
 | `POST /api/auth/refresh` | dakikada 30 |
 | `POST /api/users/me/email-verification` | 10 dakikada 3 |
+| `POST /api/users/me/phone-verification` | saatte 5 (SMS kodu isteği; kullanıcı başına 60 sn bekleme ve 24 saatte 5 SMS ayrıca uygulanır, onlar da `429` + `Retry-After` döner) |
 | `POST /api/auth/forgot-password` | 15 dakikada 5 |
 | `POST /api/auth/reset-password` | 15 dakikada 10 |
 | `POST /api/listing-images` | 10 dakikada 60 (yükleme URL'si isteği; dosyanın depoya PUT'u sayılmaz) |

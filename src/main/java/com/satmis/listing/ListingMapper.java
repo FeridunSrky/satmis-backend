@@ -34,7 +34,7 @@ public interface ListingMapper {
 
     default ListingDetailResponse.Seller toSeller(User owner, boolean includePhone) {
         return new ListingDetailResponse.Seller(owner.getId(), owner.getFirstName(), owner.getLastName(),
-                includePhone ? owner.getPhone() : null);
+                includePhone ? owner.getPhone() : null, owner.isPhoneVerified());
     }
 
     default ListingDetailResponse.Sale toSale(Listing listing) {
