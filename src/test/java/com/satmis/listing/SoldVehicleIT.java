@@ -307,6 +307,26 @@ class SoldVehicleIT {
     }
 
     @Test
+    void getMyListings_hiddenSale_isFlaggedForOwnerOnly() throws Exception {
+        String owner = api.verifiedToken();
+        String keyword = uniqueKeyword();
+        long hidden = soldListing(owner, keyword, ASKING_PRICE);
+        long live = liveListing(owner, keyword, ASKING_PRICE, "TRY");
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", hidden), api.adminToken(), null)
+                .andExpect(status().isOk());
+
+        api.perform(get("/api/users/me/listings").param("sort", "OLDEST"), owner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(hidden))
+                .andExpect(jsonPath("$.content[0].saleHidden").value(true))
+                .andExpect(jsonPath("$.content[1].id").value(live))
+                .andExpect(jsonPath("$.content[1].saleHidden").value(false));
+        mockMvc.perform(get(LISTINGS).param("q", keyword))
+                .andExpect(jsonPath("$.content[0].id").value(live))
+                .andExpect(jsonPath("$.content[0].saleHidden").doesNotExist());
+    }
+
+    @Test
     void hide_listingNotSoldOrMissing_returns422Or404() throws Exception {
         String admin = api.adminToken();
         long live = liveListing(api.verifiedToken(), uniqueKeyword(), ASKING_PRICE, "TRY");

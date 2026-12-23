@@ -4,7 +4,7 @@ import com.satmis.auth.EmailVerificationService;
 import com.satmis.common.PageResponse;
 import com.satmis.listing.ListingQueryService;
 import com.satmis.listing.dto.ListingPageRequest;
-import com.satmis.listing.dto.ListingSummaryResponse;
+import com.satmis.listing.dto.OwnListingSummaryResponse;
 import com.satmis.security.CustomUserDetails;
 import com.satmis.user.dto.ChangePasswordRequest;
 import com.satmis.user.dto.ConfirmPhoneRequest;
@@ -41,7 +41,7 @@ public class UserController {
 
     // Includes passive and sold listings, unlike the public search
     @GetMapping("/me/listings")
-    public PageResponse<ListingSummaryResponse> getMyListings(@AuthenticationPrincipal CustomUserDetails principal,
+    public PageResponse<OwnListingSummaryResponse> getMyListings(@AuthenticationPrincipal CustomUserDetails principal,
                                                               @Valid @ParameterObject ListingPageRequest pageRequest) {
         return listingQueryService.getOwnListings(principal.getId(), pageRequest);
     }

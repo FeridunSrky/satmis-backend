@@ -6,6 +6,7 @@ import com.satmis.listing.dto.ListingDetailResponse;
 import com.satmis.listing.dto.ListingPageRequest;
 import com.satmis.listing.dto.ListingSearchCriteria;
 import com.satmis.listing.dto.ListingSummaryResponse;
+import com.satmis.listing.dto.OwnListingSummaryResponse;
 import com.satmis.storage.ObjectStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -53,9 +54,9 @@ public class ListingQueryService {
         return toSummaryPage(idPage);
     }
 
-    public PageResponse<ListingSummaryResponse> getOwnListings(Long ownerId, ListingPageRequest pageRequest) {
+    public PageResponse<OwnListingSummaryResponse> getOwnListings(Long ownerId, ListingPageRequest pageRequest) {
         Page<Long> idPage = listingRepository.findIds(ListingSpecifications.ownedBy(ownerId), pageRequest.toPageable());
-        return toSummaryPage(idPage);
+        return toPage(idPage, listingMapper::toOwnSummary);
     }
 
     // Every status counts; owners without listings are absent from the map

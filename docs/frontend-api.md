@@ -257,7 +257,7 @@ interface UploadedImage {
 | POST | `/api/listings/{id}/sale` | sahibi | 200 `ListingDetail` — satıldı olarak işaretler (aşağıda "Satış") |
 | DELETE | `/api/listings/{id}/sale` | sahibi | 200 `ListingDetail` — satışı geri alır, ilan tekrar yayına girer (admin satışı gizlediyse 422) |
 | DELETE | `/api/listings/{id}` | sahibi | 204 |
-| GET | `/api/users/me/listings` | giriş | `PageResponse<ListingSummary>` — her durumdaki kendi ilanları |
+| GET | `/api/users/me/listings` | giriş | `PageResponse<OwnListingSummary>` — her durumdaki kendi ilanları |
 
 ### Arama parametreleri (`GET /api/listings`)
 
@@ -316,6 +316,11 @@ interface ListingSummary {
   fuelType: FuelType;
   gearType: GearType;
   coverImageUrl: string | null;
+}
+
+// Sadece "İlanlarım" (/api/users/me/listings); diğer liste uçlarında saleHidden yoktur
+interface OwnListingSummary extends ListingSummary {
+  saleHidden: boolean;    // true: admin satışı gizledi, ilan tekrar yayına alınamaz; SOLD dışında hep false
 }
 
 interface ListingDetail {
@@ -456,7 +461,7 @@ interface MarkSoldRequest {
 
 - Sadece `SOLD` ilanda; diğerlerinde 422.
 - Satış kaydı (fiyat, açıklama, tarih) silinir, ilan satılmış araçlar sayfasından çıkar ve **doğrudan `ACTIVE`** olur (daha önce onaylandığı için tekrar onaya gitmez).
-- **Admin'in gizlediği satışta (`sale.hidden: true`) çalışmaz:** `422`, mesaj "Satış kaydı yönetici tarafından gizlendiği için ilan tekrar yayına alınamaz" (`code` yok). `sale.hidden` `true` iken "Tekrar yayına al" butonunu göstermeyin. Admin gizlemeyi kaldırana kadar ilan `SOLD` kalır; düzenlenemez ve silinemez.
+- **Admin'in gizlediği satışta (`sale.hidden: true`) çalışmaz:** `422`, mesaj "Satış kaydı yönetici tarafından gizlendiği için ilan tekrar yayına alınamaz" (`code` yok). Detayda `sale.hidden`, "İlanlarım" listesinde `saleHidden` `true` iken "Tekrar yayına al" butonunu göstermeyin. Admin gizlemeyi kaldırana kadar ilan `SOLD` kalır; düzenlenemez ve silinemez.
 
 ### Admin onayı
 
@@ -826,7 +831,7 @@ Uydurma satış fiyatına karşı: admin satışı satılmış araçlar sayfası
 | POST | `/api/admin/sold-vehicles/{listingId}/hide` | 200 `ListingDetail` (`sale.hidden: true`). Tekrar çağrılırsa yine 200. İlan `SOLD` değilse 422, yoksa 404 |
 | POST | `/api/admin/sold-vehicles/{listingId}/unhide` | 200 `ListingDetail` (`sale.hidden: false`). Gövde yok. Gizli değilse de 200. İlan `SOLD` değilse 422, yoksa 404 |
 
-Gizleme kaldırılınca satış aynı fiyat ve tarihle sayfaya geri döner, sahibi de satışı yeniden geri alabilir. Gizli satış `/api/sold-vehicles/{id}`'de `404` döndüğü için gizlemeyi kaldırma sadece admin ilan incelemesinden (`GET /api/admin/listings/{id}`) başlatılabilir. Admin gizlemeyi satılmış araç detayından (`/api/sold-vehicles/{id}`) ya da `GET /api/admin/listings/{id}` ile açtığı ilandan başlatabilir; `GET /api/admin/listings?status=SOLD` satılmış ilanları (gizlenenler dahil) listeler.
+Gizleme kaldırılınca satış aynı fiyat ve tarihle sayfaya geri döner, sahibi de satışı yeniden geri alabilir. Gizli satış `/api/sold-vehicles/{id}`'de `404` döndüğü için gizlemeyi kaldırma sadece admin ilan incelemesinden (`GET /api/admin/listings/{id}`) başlatılabilir. Gizleme ise satılmış araç detayından (`/api/sold-vehicles/{id}`) ya da `GET /api/admin/listings/{id}` ile açılan ilandan başlatılabilir; `GET /api/admin/listings?status=SOLD` satılmış ilanları (gizlenenler dahil) listeler.
 
 ## Enum değerleri ve önerilen Türkçe etiketler
 

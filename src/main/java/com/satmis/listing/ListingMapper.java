@@ -6,6 +6,7 @@ import com.satmis.enums.BodyPartCondition;
 import com.satmis.listing.dto.ListingDetailResponse;
 import com.satmis.listing.dto.ListingRequest;
 import com.satmis.listing.dto.ListingSummaryResponse;
+import com.satmis.listing.dto.OwnListingSummaryResponse;
 import com.satmis.listing.dto.SoldVehicleDetailResponse;
 import com.satmis.listing.dto.SoldVehicleSummaryResponse;
 import com.satmis.listing.dto.VehicleDetailRequest;
@@ -79,6 +80,18 @@ public interface ListingMapper {
     @Mapping(target = "fuelType", source = "listing.vehicleDetail.fuelType")
     @Mapping(target = "gearType", source = "listing.vehicleDetail.gearType")
     ListingSummaryResponse toSummary(Listing listing, String coverImageUrl);
+
+    @Mapping(target = "id", source = "listing.id")
+    @Mapping(target = "cityName", source = "listing.district.city.name")
+    @Mapping(target = "districtName", source = "listing.district.name")
+    @Mapping(target = "brandName", source = "listing.vehicleDetail.series.model.brand.name")
+    @Mapping(target = "modelName", source = "listing.vehicleDetail.series.model.name")
+    @Mapping(target = "seriesName", source = "listing.vehicleDetail.series.name")
+    @Mapping(target = "modelYear", source = "listing.vehicleDetail.modelYear")
+    @Mapping(target = "kilometer", source = "listing.vehicleDetail.kilometer")
+    @Mapping(target = "fuelType", source = "listing.vehicleDetail.fuelType")
+    @Mapping(target = "gearType", source = "listing.vehicleDetail.gearType")
+    OwnListingSummaryResponse toOwnSummary(Listing listing, String coverImageUrl);
 
     @Mapping(target = "id", source = "listing.id")
     @Mapping(target = "listingPrice", source = "listing.price")
