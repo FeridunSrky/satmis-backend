@@ -97,7 +97,7 @@ class ListingSaleIT {
         long highest = api.liveListing(owner);
 
         markSold(owner, lowest, 600_000, null).andExpect(status().isOk());
-        markSold(owner, highest, 825_000, null).andExpect(status().isOk());
+        markSold(owner, highest, ASKING_PRICE, null).andExpect(status().isOk());
     }
 
     @Test
@@ -109,8 +109,8 @@ class ListingSaleIT {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("SALE_PRICE_OUT_OF_RANGE"))
                 .andExpect(jsonPath("$.message").value(
-                        "Satış fiyatı ilan fiyatının %80'i ile %110'u arasında olmalıdır (600000 – 825000 TRY)"));
-        markSold(owner, listingId, new BigDecimal("825000.01"), null)
+                        "Satış fiyatı ilan fiyatının %80'i ile %100'ü arasında olmalıdır (600000 – 750000 TRY)"));
+        markSold(owner, listingId, new BigDecimal("750000.01"), null)
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("SALE_PRICE_OUT_OF_RANGE"));
         assertThat(TestListings.statusOf(jdbcTemplate, listingId)).isEqualTo("ACTIVE");

@@ -420,7 +420,7 @@ interface ListingRequest {
 | 404 | İlan yok **veya** ACTIVE değil ve bakan kişi sahibi değil | "İlan bulunamadı" sayfası |
 | 409 | `version` eski: ilan arada başka yerden güncellenmiş | Uyarı göster, detayı yeniden çek, kullanıcı tekrar denesin |
 | 422 | Seri veya ilçe bulunamadı; SOLD ilanı güncelleme veya silme; izin verilmeyen durum geçişi (onay bekleyen/reddedilen ilan dahil); satılamaz durumdaki ilanı satma; satılmamış ilanın satışını geri alma | `message`'ı göster |
-| 422 + `code: "SALE_PRICE_OUT_OF_RANGE"` | Satış fiyatı ilan fiyatının %80–%110'u dışında | `message`'ı satış fiyatı alanının altında göster (izin verilen aralığı içerir) |
+| 422 + `code: "SALE_PRICE_OUT_OF_RANGE"` | Satış fiyatı ilan fiyatının %80–%100'ü dışında | `message`'ı satış fiyatı alanının altında göster (izin verilen aralığı içerir) |
 | 422 + `code: "PHONE_REQUIRED"` | Profilde telefon yokken ilan verme | Profil sayfasına yönlendir |
 | 422 + `code: "EMAIL_NOT_VERIFIED"` | E-posta doğrulanmamışken ilan verme | "E-postanı doğrula" uyarısı + tekrar gönder butonu |
 | 422 + `code: "IMAGE_NOT_AVAILABLE"` | `imageIds` içinde başkasının, başka bir ilanın, yüklemesi tamamlanmamış ya da silinmiş bir görsel var | `message`'ı göster; görselleri yeniden yükletin (form durumu bayatlamış olabilir) |
@@ -447,7 +447,7 @@ interface MarkSoldRequest {
 ```
 
 - Sadece `ACTIVE` veya `PASSIVE` ilan satılabilir; diğerleri 422.
-- Satış fiyatı ilan fiyatının **%80'i ile %110'u arasında** olmalı (sınırlar dahil; ör. 750.000 TL'lik ilan için 600.000–825.000). Dışındaysa `422` + `code: "SALE_PRICE_OUT_OF_RANGE"`; `message` aralığı söyler. Formda bu aralığı önceden göstermek iyi olur (hesap: `ceil(fiyat × 0.80)`, `floor(fiyat × 1.10)`, kuruş hassasiyetinde).
+- Satış fiyatı ilan fiyatının **%80'i ile %100'ü arasında** olmalı (sınırlar dahil; ör. 750.000 TL'lik ilan için 600.000–750.000). Dışındaysa `422` + `code: "SALE_PRICE_OUT_OF_RANGE"`; `message` aralığı söyler. Formda bu aralığı önceden göstermek iyi olur (alt sınır `ceil(fiyat × 0.80)`, kuruş hassasiyetinde; üst sınır ilan fiyatının kendisi).
 - Satış zamanı sunucunun kaydettiği andır; istemci tarih göndermez.
 - Başarılı cevap `ListingDetail`: `status: "SOLD"`, `sale` dolu. İlan aramadan ve herkese açık detaydan çıkar, satılmış araçlar sayfasına girer.
 - Satılmış ilan **düzenlenemez ve silinemez** (422). Silmek isteyen önce satışı geri almalıdır.

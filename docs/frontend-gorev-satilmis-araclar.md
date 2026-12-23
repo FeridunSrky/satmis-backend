@@ -20,7 +20,7 @@ Bu belgedeki adımları **sırayla** uygula. Her adımdan sonra `npm run lint` v
 
 Özellikle **"İlanlar" → "Durum geçişleri"**, **"Satış"**, `ListingDetail.sale` (`ListingSale`), **"Satılmış araçlar"**, **"Yönetim (admin)" → "Satış kaydını gizleme"**, hata kodu `SALE_PRICE_OUT_OF_RANGE`. Özet:
 
-- `POST /api/listings/{id}/sale` `{salePrice, note?, version}` → `ListingDetail` (`SOLD`, `sale` dolu). Fiyat ilan fiyatının %80–%110'u dışında `422` + `SALE_PRICE_OUT_OF_RANGE`; eski version `409`; satılamaz durum `422`.
+- `POST /api/listings/{id}/sale` `{salePrice, note?, version}` → `ListingDetail` (`SOLD`, `sale` dolu). Fiyat ilan fiyatının %80–%100'ü dışında `422` + `SALE_PRICE_OUT_OF_RANGE`; eski version `409`; satılamaz durum `422`.
 - `DELETE /api/listings/{id}/sale` → `ListingDetail` (`ACTIVE`, `sale: null`).
 - `PATCH /api/listings/{id}/status` artık `SOLD` kabul etmez (422). Bugünkü "Satıldı olarak işaretle" butonu bu ucu kullanıyorsa **değişmeli**.
 - Satılmış ilan düzenlenemez ve **silinemez** (422).
@@ -59,7 +59,7 @@ Bu belgedeki adımları **sırayla** uygula. Her adımdan sonra `npm run lint` v
 - `statusTransitions.ts`: `SOLD` hedefi `PATCH` aksiyonlarından çıkar. "Satıldı olarak işaretle" `ACTIVE` ve `PASSIVE` ilanda ayrı bir aksiyon olarak kalır ve **panel açar** (Görev 10'daki basit onay penceresinin yerini alır).
 - Panel: mevcut `FormDialog` (yoksa `ConfirmDialog` kalıbında erişilebilir diyalog), React Hook Form + Zod.
   - Üstte ilanın özeti: başlık, marka/model/seri, yıl, km ve ilan fiyatı (salt okunur).
-  - **Satış fiyatı:** zorunlu sayı alanı, ilan fiyatıyla dolu başlar, para birimi ilanınki (değiştirilemez, yanında gösterilir). Altında yardımcı metin: "İlan fiyatının %80'i ile %110'u arasında olmalı: 600.000 – 825.000 ₺". Aralık istemcide de doğrulanır (Zod), hesap: `ceil(fiyat × 0.80)` ve `floor(fiyat × 1.10)` kuruş hassasiyetinde; tek yerde (ör. `features/listings/salePrice.ts`) ve birim testli. Son söz backend'in: `422 SALE_PRICE_OUT_OF_RANGE` gelirse `message` alanın altında gösterilir.
+  - **Satış fiyatı:** zorunlu sayı alanı, ilan fiyatıyla dolu başlar, para birimi ilanınki (değiştirilemez, yanında gösterilir). Altında yardımcı metin: "İlan fiyatının %80'i ile %100'ü arasında olmalı: 600.000 – 750.000 ₺". Aralık istemcide de doğrulanır (Zod), hesap: alt sınır `ceil(fiyat × 0.80)` kuruş hassasiyetinde, üst sınır ilan fiyatının kendisi; tek yerde (ör. `features/listings/salePrice.ts`) ve birim testli. Son söz backend'in: `422 SALE_PRICE_OUT_OF_RANGE` gelirse `message` alanın altında gösterilir.
   - **Satış açıklaması:** `label`'lı textarea, isteğe bağlı, en fazla 1000 karakter, kalan karakter göstergesi. Yardım metni: "Satılmış araçlar sayfasında herkese görünür."
   - Bilgi notu: "Satış fiyatınız ve açıklamanız satılmış araçlar sayfasında satıcı bilgisi olmadan yayınlanır. İlan yayından kalkar; satış iptal olursa tekrar yayına alabilirsiniz."
   - "Satışı kaydet" → ikinci onay (`ConfirmDialog`: "İlan satıldı olarak işaretlensin mi?" + "Satış fiyatı: 720.000 ₺") → istek `version` ile gider. "Vazgeç" hiçbir şey göndermez.
@@ -102,7 +102,7 @@ Vitest + React Testing Library + MSW. Kullanıcı davranışını test et. En az
 
 1. "Satıldı olarak işaretle" panel açar; panel açılınca istek gitmez. Fiyat ilan fiyatıyla dolu; aralık dışı fiyatta alan hatası ve istek yok; geçerli fiyat + ikinci onaydan sonra `POST /sale` `salePrice`, kırpılmış `note` ve `version` ile gider.
 2. Backend `422 SALE_PRICE_OUT_OF_RANGE` dönerse `message` fiyat alanının altında görünür.
-3. Aralık hesabı birim testi (ör. 750000 → 600000–825000; kuruşlu fiyat).
+3. Aralık hesabı birim testi (ör. 750000 → 600000–750000; kuruşlu fiyat).
 4. `SOLD` ilanda "Tekrar yayına al" onaydan sonra `DELETE /sale` çağırır; "Düzenle" ve "Sil" görünmez; `sale.hidden` uyarısı görünür.
 5. Satılmış araçlar listesi: filtre URL'den okunur ve isteğe gider; özet kartı TRY değerleriyle görünür; boş durum metni; satıcı bilgisi render edilmez.
 6. Detay `404` mesajı.
