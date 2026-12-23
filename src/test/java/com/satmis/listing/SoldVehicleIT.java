@@ -242,6 +242,91 @@ class SoldVehicleIT {
     }
 
     @Test
+    void relist_saleHiddenByAdmin_returns422AndKeepsSaleHidden() throws Exception {
+        String owner = api.verifiedToken();
+        long listingId = soldListing(owner, uniqueKeyword(), ASKING_PRICE);
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", listingId), api.adminToken(), null)
+                .andExpect(status().isOk());
+
+        api.perform(delete(LISTINGS + "/{id}/sale", listingId), owner, null)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value(
+                        "Satış kaydı yönetici tarafından gizlendiği için ilan tekrar yayına alınamaz"));
+
+        api.perform(get(LISTINGS + "/{id}", listingId), owner, null)
+                .andExpect(jsonPath("$.status").value("SOLD"))
+                .andExpect(jsonPath("$.sale.salePrice").value(ASKING_PRICE))
+                .andExpect(jsonPath("$.sale.hidden").value(true));
+    }
+
+    @Test
+    void unhide_byAdmin_returnsSaleToPageAndLetsOwnerRelist() throws Exception {
+        String admin = api.adminToken();
+        String owner = api.verifiedToken();
+        String keyword = uniqueKeyword();
+        long listingId = soldListing(owner, keyword, 700_000);
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", listingId), admin, null).andExpect(status().isOk());
+
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", listingId), admin, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"))
+                .andExpect(jsonPath("$.sale.salePrice").value(700_000))
+                .andExpect(jsonPath("$.sale.hidden").value(false));
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", listingId), admin, null).andExpect(status().isOk());
+
+        assertThat(soldIds("q=" + keyword)).containsExactly(listingId);
+        api.perform(delete(LISTINGS + "/{id}/sale", listingId), owner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void unhide_listingNotSoldOrMissing_returns422Or404() throws Exception {
+        String admin = api.adminToken();
+        long live = liveListing(api.verifiedToken(), uniqueKeyword(), ASKING_PRICE, "TRY");
+
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", live), admin, null)
+                .andExpect(status().isUnprocessableContent());
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", Long.MAX_VALUE), admin, null)
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void unhide_byNonAdmin_returns403AndKeepsSaleHidden() throws Exception {
+        String owner = api.verifiedToken();
+        long listingId = soldListing(owner, uniqueKeyword(), ASKING_PRICE);
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", listingId), api.adminToken(), null)
+                .andExpect(status().isOk());
+
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", listingId), owner, null)
+                .andExpect(status().isForbidden());
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/unhide", listingId), null, null)
+                .andExpect(status().isUnauthorized());
+        api.perform(get(LISTINGS + "/{id}", listingId), owner, null)
+                .andExpect(jsonPath("$.sale.hidden").value(true));
+    }
+
+    @Test
+    void getMyListings_hiddenSale_isFlaggedForOwnerOnly() throws Exception {
+        String owner = api.verifiedToken();
+        String keyword = uniqueKeyword();
+        long hidden = soldListing(owner, keyword, ASKING_PRICE);
+        long live = liveListing(owner, keyword, ASKING_PRICE, "TRY");
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", hidden), api.adminToken(), null)
+                .andExpect(status().isOk());
+
+        api.perform(get("/api/users/me/listings").param("sort", "OLDEST"), owner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(hidden))
+                .andExpect(jsonPath("$.content[0].saleHidden").value(true))
+                .andExpect(jsonPath("$.content[1].id").value(live))
+                .andExpect(jsonPath("$.content[1].saleHidden").value(false));
+        mockMvc.perform(get(LISTINGS).param("q", keyword))
+                .andExpect(jsonPath("$.content[0].id").value(live))
+                .andExpect(jsonPath("$.content[0].saleHidden").doesNotExist());
+    }
+
+    @Test
     void hide_listingNotSoldOrMissing_returns422Or404() throws Exception {
         String admin = api.adminToken();
         long live = liveListing(api.verifiedToken(), uniqueKeyword(), ASKING_PRICE, "TRY");

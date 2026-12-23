@@ -23,4 +23,10 @@ public class AdminSoldVehicleController {
                                       @AuthenticationPrincipal CustomUserDetails principal) {
         return listingModerationService.hideSale(listingId, principal.getId());
     }
+
+    @PostMapping("/{listingId}/unhide")
+    public ListingDetailResponse unhide(@PathVariable Long listingId,
+                                        @AuthenticationPrincipal CustomUserDetails principal) {
+        return listingModerationService.unhideSale(listingId, principal.getId());
+    }
 }
