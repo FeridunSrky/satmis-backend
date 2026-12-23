@@ -141,6 +141,10 @@ public class Listing extends AuditableEntity {
         saleHidden = true;
     }
 
+    public void unhideSale() {
+        saleHidden = false;
+    }
+
     // What anonymous visitors and other users may see: active, and the owner is not blocked
     public boolean isPubliclyVisible() {
         return status == ListingStatus.ACTIVE && owner.isEnabled();

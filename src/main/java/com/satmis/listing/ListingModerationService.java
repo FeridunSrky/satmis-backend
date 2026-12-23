@@ -76,6 +76,18 @@ public class ListingModerationService {
         return flushAndAssemble(listing, adminId);
     }
 
+    // Undoes a mistaken hide: the owner cannot relist, edit or delete a listing whose sale is hidden
+    @Transactional
+    public ListingDetailResponse unhideSale(Long listingId, Long adminId) {
+        Listing listing = findListing(listingId);
+        if (listing.getStatus() != ListingStatus.SOLD) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Sadece satılmış ilanın satış kaydındaki gizleme kaldırılabilir");
+        }
+        listing.unhideSale();
+        return flushAndAssemble(listing, adminId);
+    }
+
     private Listing findReviewedListing(Long listingId, Long reviewedVersion) {
         Listing listing = findListing(listingId);
         if (!listing.getVersion().equals(reviewedVersion)) {
