@@ -242,6 +242,24 @@ class SoldVehicleIT {
     }
 
     @Test
+    void relist_saleHiddenByAdmin_returns422AndKeepsSaleHidden() throws Exception {
+        String owner = api.verifiedToken();
+        long listingId = soldListing(owner, uniqueKeyword(), ASKING_PRICE);
+        api.perform(post(ADMIN_SOLD_VEHICLES + "/{id}/hide", listingId), api.adminToken(), null)
+                .andExpect(status().isOk());
+
+        api.perform(delete(LISTINGS + "/{id}/sale", listingId), owner, null)
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.message").value(
+                        "Satış kaydı yönetici tarafından gizlendiği için ilan tekrar yayına alınamaz"));
+
+        api.perform(get(LISTINGS + "/{id}", listingId), owner, null)
+                .andExpect(jsonPath("$.status").value("SOLD"))
+                .andExpect(jsonPath("$.sale.salePrice").value(ASKING_PRICE))
+                .andExpect(jsonPath("$.sale.hidden").value(true));
+    }
+
+    @Test
     void hide_listingNotSoldOrMissing_returns422Or404() throws Exception {
         String admin = api.adminToken();
         long live = liveListing(api.verifiedToken(), uniqueKeyword(), ASKING_PRICE, "TRY");

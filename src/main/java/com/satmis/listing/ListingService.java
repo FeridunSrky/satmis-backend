@@ -112,12 +112,18 @@ public class ListingService {
         if (listing.getStatus() != ListingStatus.SOLD) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "İlan satılmış olarak işaretli değil");
         }
+        // Relisting clears the sale record; selling again would put a sale the admin hid back on the page
+        if (listing.isSaleHidden()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT,
+                    "Satış kaydı yönetici tarafından gizlendiği için ilan tekrar yayına alınamaz");
+        }
         listing.relist();
         listingRepository.flush();
         return listingDetailAssembler.assemble(listing, userId);
     }
 
     // Sold listings are the data behind the sold vehicles page; the owner relists first if it must go
+    // (not possible once an admin hid the sale)
     @Transactional
     public void delete(Long listingId, Long userId) {
         Listing listing = findOwnedListing(listingId, userId);
