@@ -128,7 +128,7 @@ class SoldVehicleIT {
         String owner = api.verifiedToken();
         String keyword = uniqueKeyword();
         long cheaperSale = soldListing(owner, keyword, 600_000);
-        long dearerSale = soldListing(owner, keyword, 825_000);
+        long dearerSale = soldListing(owner, keyword, ASKING_PRICE);
 
         assertThat(soldIds("q=" + keyword + "&sort=PRICE_ASC")).containsExactly(cheaperSale, dearerSale);
         assertThat(soldIds("q=" + keyword + "&sort=PRICE_DESC")).containsExactly(dearerSale, cheaperSale);
@@ -163,9 +163,9 @@ class SoldVehicleIT {
     void summarize_matchingSales_returnsStatsPerCurrency() throws Exception {
         String owner = api.verifiedToken();
         String keyword = uniqueKeyword();
-        soldListing(owner, keyword, 600_000);
+        soldListing(owner, keyword, 650_000);
         soldListing(owner, keyword, 700_000);
-        soldListing(owner, keyword, 800_000);
+        soldListing(owner, keyword, ASKING_PRICE);
         long euroListing = liveListing(owner, keyword, 20_000, "EUR");
         markSold(owner, euroListing, 19_000).andExpect(status().isOk());
         liveListing(owner, keyword, ASKING_PRICE, "TRY");
@@ -176,8 +176,8 @@ class SoldVehicleIT {
                 .andExpect(jsonPath("$.currencies[0].currency").value("TRY"))
                 .andExpect(jsonPath("$.currencies[0].count").value(3))
                 .andExpect(jsonPath("$.currencies[0].average").value(700_000))
-                .andExpect(jsonPath("$.currencies[0].min").value(600_000))
-                .andExpect(jsonPath("$.currencies[0].max").value(800_000))
+                .andExpect(jsonPath("$.currencies[0].min").value(650_000))
+                .andExpect(jsonPath("$.currencies[0].max").value(ASKING_PRICE))
                 .andExpect(jsonPath("$.currencies[1].currency").value("EUR"))
                 .andExpect(jsonPath("$.currencies[1].count").value(1))
                 .andExpect(jsonPath("$.currencies[1].average").value(19_000));
