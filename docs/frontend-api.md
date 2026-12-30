@@ -42,11 +42,14 @@ if (error.status === 422 && error.code === 'PHONE_REQUIRED') navigate('/profil')
 
 ## Telefon doğrulama (SMS)
 
+> **Site ayarı:** `UserResponse.phoneVerificationEnabled` `false` ise telefon doğrulama kullanılmıyordur (SMS hesabı açılana kadar canlıda böyledir). İlan vermek ve görsel yüklemek için doğrulanmış e-posta yeterlidir, `PHONE_NOT_VERIFIED` dönmez; numara yine zorunludur (`PHONE_REQUIRED`). Frontend bu durumda doğrulama bandını, uyarısını, penceresini ve profildeki doğrulama bölümünü göstermez. Alan kişiye değil siteye aittir. Aşağıdaki kurallar alan `true` iken geçerlidir.
+
 İlanda yayınlanan numaranın satıcının elinde olduğunu kanıtlar. **Sadece ilan vermek ve ilan görseli yüklemek için gerekir**; e-posta doğrulaması aynen kalır (kayıt, yorum, şifre sıfırlama için). Kontrol sırası: e-posta doğrulanmış mı → telefon var mı → telefon doğrulanmış mı.
 
 | Uç / alan | Kural |
 |---|---|
 | `UserResponse.phoneVerified` | `boolean`. Kayıt, giriş, `GET /api/users/me` ve `PUT /api/users/me` cevaplarında gelir. Yeni kullanıcıda ve mevcut tüm kullanıcılarda başlangıçta `false`. |
+| `UserResponse.phoneVerificationEnabled` | `boolean`, site ayarı (yukarıya bakın). `phoneVerified` ile aynı cevaplarda gelir. `false` iken aşağıdaki iki uç `422` döner: "Telefon doğrulama şu anda kullanılmıyor" (`code` yok). |
 | `POST /api/users/me/phone-verification` | Giriş gerekir, gövde yok. Profildeki numaraya 6 haneli kod SMS'le gider → `204`. Önceki kod geçersiz olur. Kod **3 dakika** geçerli. |
 | ↳ `409` | Numara zaten doğrulanmış; ya da numara **başka bir hesapta** doğrulanmış ("Bu telefon numarası başka bir hesapta doğrulanmış", SMS gitmez). |
 | ↳ `422` + `PHONE_REQUIRED` | Profildeki numara Türkiye cep numarası değil (eski kayıtlar). Kullanıcıyı profil sayfasına yönlendirin. |

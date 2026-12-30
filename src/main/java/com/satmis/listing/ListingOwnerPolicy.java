@@ -2,6 +2,7 @@ package com.satmis.listing;
 
 import com.satmis.common.ApiException;
 import com.satmis.common.ErrorCode;
+import com.satmis.user.PhoneVerificationProperties;
 import com.satmis.user.User;
 import com.satmis.user.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 public class ListingOwnerPolicy {
 
     private final UserRepository userRepository;
+    private final PhoneVerificationProperties phoneVerificationProperties;
 
     // Buyers reach sellers by phone, so a listing without a contact number is useless
     public User requireAllowedToList(Long userId) {
@@ -28,7 +30,7 @@ public class ListingOwnerPolicy {
                     "İlan vermek için profilinize telefon numarası ekleyin");
         }
         // The number is published on the listing, so it must belong to the seller
-        if (!owner.isPhoneVerified()) {
+        if (phoneVerificationProperties.enabled() && !owner.isPhoneVerified()) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, ErrorCode.PHONE_NOT_VERIFIED,
                     "İlan vermek için telefon numaranızı doğrulayın");
         }

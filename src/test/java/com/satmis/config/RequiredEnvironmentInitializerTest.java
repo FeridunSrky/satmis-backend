@@ -56,6 +56,19 @@ class RequiredEnvironmentInitializerTest {
     }
 
     @Test
+    void initialize_prodProfileWithPhoneVerificationOff_doesNotRequireSmsAccount() {
+        MockEnvironment environment = new MockEnvironment()
+                .withProperty("app.phone-verification.enabled", "false");
+        environment.setActiveProfiles("prod");
+
+        assertThatThrownBy(() -> initializer.initialize(contextWith(environment)))
+                .isInstanceOf(MissingRequiredPropertiesException.class)
+                .satisfies(exception -> assertThat(((MissingRequiredPropertiesException) exception).getMissingRequiredProperties())
+                        .contains("DB_URL")
+                        .noneMatch(name -> name.startsWith("NETGSM_")));
+    }
+
+    @Test
     void initialize_devProfileWithoutDbPassword_fails() {
         MockEnvironment environment = new MockEnvironment().withProperty("JWT_SECRET", "secret");
         environment.setActiveProfiles("dev");
