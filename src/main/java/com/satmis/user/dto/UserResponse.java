@@ -10,6 +10,8 @@ public record UserResponse(
         String lastName,
         String phone,
         boolean phoneVerified,
+        // Site-wide setting: when false, nobody is asked to verify and clients hide the phone verification UI
+        boolean phoneVerificationEnabled,
         Role role
 ) {
 }

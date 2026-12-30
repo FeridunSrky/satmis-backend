@@ -19,3 +19,4 @@ docs/
 *.png
 docker-compose.yml
 docker/
+deploy/

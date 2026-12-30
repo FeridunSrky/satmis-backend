@@ -12,7 +12,7 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface UserMapper {
 
-    UserResponse toResponse(User user);
+    UserResponse toResponse(User user, boolean phoneVerificationEnabled);
 
     AdminUserResponse toAdminResponse(User user, long listingCount);
 

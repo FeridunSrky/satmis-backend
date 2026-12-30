@@ -7,6 +7,7 @@ import com.satmis.common.PhoneNumbers;
 import com.satmis.common.RetryLaterException;
 import com.satmis.sms.SmsSender;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,11 +32,13 @@ public class PhoneVerificationService {
     private final UserRepository userRepository;
     private final PhoneVerificationCodeRepository codeRepository;
     private final PhoneVerificationProperties properties;
-    private final SmsSender smsSender;
+    // Absent while phone verification is off and no provider is configured
+    private final ObjectProvider<SmsSender> smsSender;
 
     // The SMS goes out last: when the provider fails, the exception rolls back the counters with the request
     @Transactional
     public void sendCode(Long userId) {
+        requireEnabled();
         User user = findUser(userId);
         requireVerifiablePhone(user);
         Instant now = Instant.now();
@@ -44,13 +47,14 @@ public class PhoneVerificationService {
         String rawCode = String.format(Locale.ROOT, "%06d", SECURE_RANDOM.nextInt(CODE_BOUND));
         recordSend(code, user, rawCode, now);
         codeRepository.save(code);
-        smsSender.send(user.getPhone(), "satmis.com doğrulama kodunuz: " + rawCode + ". Kod "
+        smsSender.getObject().send(user.getPhone(), "satmis.com doğrulama kodunuz: " + rawCode + ". Kod "
                 + properties.codeTtl().toMinutes() + " dakika geçerlidir, kimseyle paylaşmayın.");
     }
 
     // Wrong guesses must stay counted although the request fails
     @Transactional(noRollbackFor = ApiException.class)
     public void confirm(Long userId, String rawCode) {
+        requireEnabled();
         User user = findUser(userId);
         requireNotVerified(user);
         Instant now = Instant.now();
@@ -67,6 +71,12 @@ public class PhoneVerificationService {
         user.setPhoneVerified(true);
         // The row stays so the resend limits keep counting; the code itself must not work twice
         code.setExpiresAt(now);
+    }
+
+    private void requireEnabled() {
+        if (!properties.enabled()) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "Telefon doğrulama şu anda kullanılmıyor");
+        }
     }
 
     private void requireVerifiablePhone(User user) {

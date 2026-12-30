@@ -11,6 +11,7 @@ import com.satmis.enums.Role;
 import com.satmis.security.CustomUserDetails;
 import com.satmis.security.JwtProperties;
 import com.satmis.security.JwtService;
+import com.satmis.user.PhoneVerificationProperties;
 import com.satmis.user.User;
 import com.satmis.user.UserMapper;
 import com.satmis.user.UserRepository;
@@ -41,6 +42,7 @@ public class AuthService {
     private final UserMapper userMapper;
     private final EmailVerificationService emailVerificationService;
     private final JwtProperties jwtProperties;
+    private final PhoneVerificationProperties phoneVerificationProperties;
 
     @Transactional
     public AuthSession register(RegisterRequest request) {
@@ -115,7 +117,8 @@ public class AuthService {
     private AuthSession buildResponse(User user) {
         String accessToken = jwtService.generateAccessToken(new CustomUserDetails(user));
         AuthResponse response = new AuthResponse(accessToken, TOKEN_TYPE,
-                jwtService.getAccessExpirationMs() / MILLIS_PER_SECOND, userMapper.toResponse(user));
+                jwtService.getAccessExpirationMs() / MILLIS_PER_SECOND,
+                userMapper.toResponse(user, phoneVerificationProperties.enabled()));
         return new AuthSession(response, refreshTokenService.create(user));
     }
 }

@@ -20,10 +20,11 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final PhoneVerificationProperties phoneVerificationProperties;
 
     @Transactional(readOnly = true)
     public UserResponse getById(Long userId) {
-        return userMapper.toResponse(findUser(userId));
+        return toResponse(findUser(userId));
     }
 
     @Transactional
@@ -36,7 +37,7 @@ public class UserService {
             // A code already sent stays tied to the old number, so it cannot verify the new one
             user.setPhoneVerified(false);
         }
-        return userMapper.toResponse(user);
+        return toResponse(user);
     }
 
     // Revoking refresh tokens forces other sessions to log in again with the new password
@@ -48,6 +49,10 @@ public class UserService {
         }
         user.setPassword(passwordEncoder.encode(request.newPassword()));
         refreshTokenRepository.revokeAllByUserId(userId);
+    }
+
+    private UserResponse toResponse(User user) {
+        return userMapper.toResponse(user, phoneVerificationProperties.enabled());
     }
 
     private User findUser(Long userId) {

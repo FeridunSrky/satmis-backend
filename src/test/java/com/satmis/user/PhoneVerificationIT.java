@@ -86,7 +86,8 @@ class PhoneVerificationIT {
                 .andExpect(jsonPath("$.message").value("Kod hatalı, 4 deneme hakkınız kaldı"));
         confirm(token, code).andExpect(status().isNoContent());
 
-        api.perform(get("/api/users/me"), token, null).andExpect(jsonPath("$.phoneVerified").value(true));
+        api.perform(get("/api/users/me"), token, null).andExpect(jsonPath("$.phoneVerified").value(true))
+                .andExpect(jsonPath("$.phoneVerificationEnabled").value(true));
         confirm(token, code).andExpect(status().isConflict());
         sendCode(token).andExpect(status().isConflict());
     }

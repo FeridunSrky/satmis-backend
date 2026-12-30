@@ -16,6 +16,8 @@ import java.util.List;
 // confirm them there before the first real send.
 @Component
 @ConditionalOnProperty(name = "app.sms.provider", havingValue = "netgsm")
+// While verification is off the account details may be missing, so the sender must not be created
+@ConditionalOnProperty(name = "app.phone-verification.enabled", havingValue = "true", matchIfMissing = true)
 @EnableConfigurationProperties(NetgsmProperties.class)
 class NetgsmSmsSender implements SmsSender {
 

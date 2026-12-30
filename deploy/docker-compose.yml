@@ -1,0 +1,84 @@
+# Production server: Caddy (HTTPS, website) -> app -> PostgreSQL. Images live in Cloudflare R2, mail goes through
+# an SMTP provider, so neither runs here. Setup: docs/deploy.md.
+# Usage, from this folder: docker compose up -d --build
+name: satmis
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    build:
+      context: ./caddy
+      additional_contexts:
+        frontend: ${FRONTEND_CONTEXT:-https://github.com/FeridunSrky/satmis-frontend.git#main}
+    restart: unless-stopped
+    # The only published ports on the server
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates; losing them means asking Let's Encrypt again, which is rate limited
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [web]
+    depends_on: [app]
+    logging: *logging
+
+  app:
+    build:
+      context: ..
+    restart: unless-stopped
+    # No "ports": the app trusts X-Forwarded-For from private addresses, so only Caddy may reach it
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/satmis
+      DB_USERNAME: satmis
+      CORS_ALLOWED_ORIGINS: https://${SITE_DOMAIN}
+      FRONTEND_BASE_URL: https://${SITE_DOMAIN}
+    networks: [web, database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/api/catalog/brands"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 90s
+    logging: *logging
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: satmis
+      POSTGRES_USER: satmis
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U satmis -d satmis"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging: *logging
+
+networks:
+  web:
+  # Internal: no route to the internet and nothing published
+  database:
+    internal: true
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:
