@@ -1,0 +1,41 @@
+# SITE_DOMAIN comes from deploy/.env. Caddy gets and renews the HTTPS certificate on its own once the
+# domain's DNS record points to this server.
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Caddy replaces any X-Forwarded-For the visitor sent with the address it saw. If another proxy (for example
+	# Cloudflare's orange cloud) is ever put in front, set trusted_proxies here, or visitors share its address.
+	handle /api/* {
+		# The API only takes JSON; photos go straight from the browser to R2
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy app:8080
+	}
+
+	# File names carry a content hash, so they never change. A missing one must be a 404, not the start page.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else is the single-page app; its start page is always revalidated, so a new release shows at once
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		header {
+			Cache-Control "no-cache"
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options "nosniff"
+			X-Frame-Options "DENY"
+			Referrer-Policy "strict-origin-when-cross-origin"
+		}
+		file_server
+	}
+}

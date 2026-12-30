@@ -52,6 +52,14 @@ jobs:
 
       - uses: docker/setup-buildx-action@v4
 
+      # A typo in the server setup should fail here, not during a deployment
+      - name: Check server setup
+        run: |
+          cp deploy/.env.example deploy/.env
+          SITE_DOMAIN=satmis.example DB_PASSWORD=unused docker compose -f deploy/docker-compose.yml config --quiet
+          rm deploy/.env
+          docker run --rm -e SITE_DOMAIN=satmis.example -v "$PWD/deploy/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
+
       # Only proves the image builds; publishing to a registry comes with deployment.
       - name: Build image
         uses: docker/build-push-action@v7

@@ -205,5 +205,6 @@ docker build -t satmis-backend .
 
 ## Dokümanlar
 
+- [`docs/deploy.md`](docs/deploy.md): sunucuya kurulum (Docker Compose, Caddy, Cloudflare R2).
 - [`docs/frontend-api.md`](docs/frontend-api.md): frontend için API sözleşmesi (uçlar, hata kodları, auth ve refresh akışı, görsel yükleme).
 - `docs/frontend-gorev-*.md`: frontend'e verilen özellik görev belgeleri.
